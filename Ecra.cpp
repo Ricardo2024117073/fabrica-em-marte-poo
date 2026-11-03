@@ -70,10 +70,14 @@ void Ecra::moldura(int linha, int coluna, int altura, int largura) {
 }
 
 void Ecra::mostra(std::ostream& destino) const {
+    char saida[Settings::ecra_max_linhas * (Settings::ecra_max_colunas + 1)];
+    int tamanho = 0;
     for (int l = 0; l < linhas_; ++l) {
-        destino.write(buffer_[l], colunas_);
-        destino.put('\n');
+        for (int c = 0; c < colunas_; ++c)
+            saida[tamanho++] = buffer_[l][c];
+        saida[tamanho++] = '\n';
     }
+    destino.write(saida, tamanho);
 }
 
 int Ecra::linhas() const { return linhas_; }

@@ -18,6 +18,13 @@ static void verificar(bool condicao, const char* mensagem) {
 int main() {
     try {
         Ecra ecra(3, 5);
+        std::ostringstream escritaPrematura;
+        auto* consola = std::cout.rdbuf(escritaPrematura.rdbuf());
+        ecra.escrever(0, 0, 'x');
+        ecra.moldura(0, 0, 3, 5);
+        ecra.limpar();
+        std::cout.rdbuf(consola);
+        verificar(escritaPrematura.str().empty(), "Saida antes de mostra");
         verificar(conteudo(ecra) == "     \n     \n     \n", "Inicializacao");
         ecra.moldura(0, 0, 3, 5);
         ecra.escrever(1, 1, "abc");
