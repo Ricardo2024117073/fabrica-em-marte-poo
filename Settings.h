@@ -1,4 +1,3 @@
-// =====================================================================
 //  POO 2026/2027 - Trabalho Prático
 //  Classe Settings: valores de configuração do simulador.
 //
@@ -12,7 +11,7 @@
 //  Nota: "inline" (C++17) evita erros de linkagem quando uma constante
 //  é usada por referência.
 //        ->*** CLion deve estar configurado para C++17 ou superior. ***
-// =====================================================================
+
 
 #ifndef SETTINGS_H
 #define SETTINGS_H
