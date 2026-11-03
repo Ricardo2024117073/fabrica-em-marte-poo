@@ -7,3 +7,5 @@
 *.o
 *.a
 *.dll
+/entrega/
+/tmp/
