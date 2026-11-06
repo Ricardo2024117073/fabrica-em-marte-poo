@@ -11,7 +11,7 @@ painel, consulta do terreno e saída limpa.
 
 No CLion, abrir esta pasta como projeto CMake, escolher a toolchain MinGW e
 executar o alvo **poo_2627** (CMake Application). Não executar main.cpp isoladamente.
-É necessário C++17 ou superior. O programa só utiliza a biblioteca standard.
+O projeto está configurado para C++20. O programa só utiliza a biblioteca standard.
 
 Com CMake disponível no PATH:
 
@@ -27,16 +27,16 @@ partir da raiz do projeto ou dessa pasta.
 
 ## Demonstração da Meta 1
 
-O menu recebe uma opção e todos os parâmetros na mesma linha:
+A demonstração recebe o nome da operação e todos os parâmetros na mesma linha:
 
 | Entrada | Resultado |
 | --- | --- |
-| `1 12 20` | Cria uma fábrica aleatória de 12 linhas e 20 colunas. |
-| `2 exemplos/mapa1.txt` | Cria a fábrica a partir do mapa fornecido. |
-| `2 "pasta com espacos/mapa.txt"` | Aceita caminhos com espaços entre aspas. |
-| `3 ac` | Consulta apenas o terreno de ac. |
-| `3 aa 1` | Consulta um quadrado de raio 1, recortado nos limites. |
-| `0` | Termina e liberta os recursos. |
+| `fabrica 12 20` | Cria uma fábrica aleatória de 12 linhas e 20 colunas. |
+| `carrega exemplos/mapa1.txt` | Cria a fábrica a partir do mapa fornecido. |
+| `carrega "pasta com espacos/mapa.txt"` | Aceita caminhos com espaços entre aspas. |
+| `lposicao ac` | Consulta apenas o terreno de ac. |
+| `lposicao aa 1` | Consulta um quadrado de raio 1, recortado nos limites. |
+| `fim` | Termina e liberta os recursos. |
 
 Escolher **uma** das formas de criação em cada execução. A fábrica não pode ser
 substituída ou redimensionada. Um erro permite tentar de novo. O fim da entrada
@@ -45,10 +45,10 @@ substituída ou redimensionada. Um erro permite tentar de novo. O fim da entrada
 Exemplo completo:
 
 ```text
-2 exemplos/mapa1.txt
-3 ac
-3 aa 1
-0
+carrega exemplos/mapa1.txt
+lposicao ac
+lposicao aa 1
+fim
 ```
 
 Este menu demonstra as funcionalidades da Meta 1. A hierarquia polimórfica
@@ -75,10 +75,22 @@ máquinas e engenheiros: informação parcial, sem simulação nesta meta.
 
 - `docs/PLANEAMENTO.md`: classes atuais e futuras, relações e decisões.
 - `docs/VALIDACAO.md`: verificações e roteiro de defesa.
-- `output/pdf/Relatorio_Meta1.pdf`: relatório, capa e quatro páginas de conteúdo.
+- `Relatorio_Meta1.pdf`: relatório, capa e quatro páginas de conteúdo.
 - `entrega/`: ZIP com projeto e relatório, sem executáveis ou ficheiros de build.
 
 Os valores de Settings foram preservados; só a decoração dos comentários foi
 simplificada. O trabalho do ano passado não faz parte deste projeto.
 
 Plano: https://app.notion.com/p/40d048971f7d8199a4f7f97d2b908c8a
+
+## Integração da versão da Yasmine
+
+Foram aproveitados os nomes descritivos das operações e a leitura por streams.
+A conversão valida o parâmetro inteiro completo e rejeita overflow; caminhos
+com espaços são lidos entre aspas, preservando barras invertidas. Coordenadas
+e raio são validados antes da consulta.
+
+Mantêm-se as seis classes, o Settings fornecido, os mapas, o raio, o tamanho
+adaptável do ecrã e a geração sem sobreposições nem ciclos de procura de espaço.
+Os nomes são entradas da demonstração da Meta 1; a hierarquia de comandos
+continua planeada para a Meta 2.

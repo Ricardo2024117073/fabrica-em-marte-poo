@@ -1,6 +1,4 @@
 #include "Aplicacao.h"
-#include <charconv>
-#include <iomanip>
 #include <istream>
 #include <ostream>
 #include <sstream>
@@ -10,8 +8,22 @@ static bool lerInteiro(std::istream& origem, int& valor) {
     std::string texto;
     if (!(origem >> texto))
         return false;
-    const auto resultado = std::from_chars(texto.data(), texto.data() + texto.size(), valor);
-    return resultado.ec == std::errc{} && resultado.ptr == texto.data() + texto.size();
+    std::istringstream numero(texto);
+    char extra;
+    return (numero >> valor) && !(numero >> extra);
+}
+
+static bool lerNomeFicheiro(std::istream& origem, std::string& nome) {
+    origem >> std::ws;
+    if (origem.peek() == '"') {
+        origem.get();
+        if (!std::getline(origem, nome, '"') || origem.eof())
+            return false;
+    } else if (!(origem >> nome)) {
+        return false;
+    }
+    std::string extra;
+    return !nome.empty() && !(origem >> extra);
 }
 
 void Aplicacao::executar(std::istream& entrada, std::ostream& saida) {
@@ -37,36 +49,35 @@ bool Aplicacao::processarLinha(const std::string& linha, std::ostream& saida) {
     std::string opcao, extra, erro;
     if (!(parametros >> opcao))
         return true;
-    if (opcao == "0") {
+    if (opcao == "fim") {
         if (parametros >> extra)
-            saida << "Erro: a opcao 0 nao recebe parametros.\n";
+            saida << "Erro: fim nao recebe parametros.\n";
         else {
             saida << "Fim.\n";
             return false;
         }
-    } else if (opcao == "1") {
+    } else if (opcao == "fabrica") {
         int linhas = 0, colunas = 0;
         if (!lerInteiro(parametros, linhas) || !lerInteiro(parametros, colunas) ||
             (parametros >> extra))
-            saida << "Erro: usa 1 <linhas> <colunas>, com dois inteiros.\n";
+            saida << "Erro: usa fabrica <linhas> <colunas>, com dois inteiros.\n";
         else if (!fabrica_.criarAleatoria(linhas, colunas, erro))
             saida << "Erro: " << erro << '\n';
         else
             interface_.mostrarFabrica(fabrica_, saida);
-    } else if (opcao == "2") {
+    } else if (opcao == "carrega") {
         std::string nome;
-        if (!(parametros >> std::quoted(nome, '"', '\0')) || nome.empty() ||
-            (parametros >> extra))
-            saida << "Erro: usa 2 <ficheiro>; usa aspas se o caminho tiver espacos.\n";
+        if (!lerNomeFicheiro(parametros, nome))
+            saida << "Erro: usa carrega <ficheiro>; usa aspas se o caminho tiver espacos.\n";
         else if (!fabrica_.carregarFicheiro(nome, erro))
             saida << "Erro: " << erro << '\n';
         else
             interface_.mostrarFabrica(fabrica_, saida);
-    } else if (opcao == "3") {
+    } else if (opcao == "lposicao") {
         std::string coordenadas;
         int raio = 0;
         if (!(parametros >> coordenadas)) {
-            saida << "Erro: usa 3 <lc> [raio].\n";
+            saida << "Erro: usa lposicao <lc> [raio].\n";
             return true;
         }
         parametros >> std::ws;
@@ -76,10 +87,19 @@ bool Aplicacao::processarLinha(const std::string& linha, std::ostream& saida) {
         }
         if (!fabrica_.criada())
             saida << "Erro: cria primeiro a fabrica.\n";
-        else
-            interface_.listarTerreno(fabrica_, Posicao::deTexto(coordenadas), raio, saida);
+        else if (!Posicao::formatoValido(coordenadas))
+            saida << "Erro: a posicao deve ter duas letras minusculas (ex.: aa).\n";
+        else if (raio < 0)
+            saida << "Erro: o raio deve ser um inteiro nao negativo.\n";
+        else {
+            const Posicao centro = Posicao::deTexto(coordenadas);
+            if (!fabrica_.contem(centro))
+                saida << "Erro: posicao fora da fabrica.\n";
+            else
+                interface_.listarTerreno(fabrica_, centro, raio, saida);
+        }
     } else {
-        saida << "Erro: opcao desconhecida. Usa 1, 2, 3 ou 0.\n";
+        saida << "Erro: opcao desconhecida. Usa fabrica, carrega, lposicao ou fim.\n";
     }
     return true;
 }

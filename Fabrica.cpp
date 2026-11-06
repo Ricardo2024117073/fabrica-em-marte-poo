@@ -1,7 +1,6 @@
 #include "Fabrica.h"
 #include "Settings.h"
 #include <algorithm>
-#include <charconv>
 #include <fstream>
 #include <numeric>
 #include <sstream>
@@ -125,13 +124,10 @@ bool Fabrica::carregar(std::istream& origem, std::string& erro) {
         erro = "O cabecalho deve conter apenas dois inteiros: linhas colunas.";
         return false;
     }
-    const auto resultadoLinhas = std::from_chars(textoLinhas.data(),
-        textoLinhas.data() + textoLinhas.size(), nl);
-    const auto resultadoColunas = std::from_chars(textoColunas.data(),
-        textoColunas.data() + textoColunas.size(), nc);
-    if (resultadoLinhas.ec != std::errc{} || resultadoColunas.ec != std::errc{} ||
-        resultadoLinhas.ptr != textoLinhas.data() + textoLinhas.size() ||
-        resultadoColunas.ptr != textoColunas.data() + textoColunas.size()) {
+    std::istringstream numeroLinhas(textoLinhas), numeroColunas(textoColunas);
+    char resto;
+    if (!(numeroLinhas >> nl) || (numeroLinhas >> resto) ||
+        !(numeroColunas >> nc) || (numeroColunas >> resto)) {
         erro = "As dimensoes do mapa devem ser inteiros validos.";
         return false;
     }

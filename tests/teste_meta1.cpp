@@ -3,6 +3,8 @@
 #include "Interface.h"
 #include "Settings.h"
 #include <climits>
+#include <fstream>
+#include <filesystem>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
@@ -143,9 +145,9 @@ static void testarConsultaEInterface() {
 
 static void testarAplicacao() {
     Aplicacao aplicacao;
-    std::istringstream entrada("3 aa\n1 0 4\n1 99999999999999999 4\n1 12 20 extra\n"
-                              "1 2+13\n1 12 20\n1 12 20\n3 aa\n3 aa -1\n3 aa 1.5\n3 zz\n"
-                              "3 AA\ncompra p aa d\n0 extra\n0\n1 12 20\n");
+    std::istringstream entrada("lposicao aa\nfabrica 0 4\nfabrica 99999999999999999 4\nfabrica 12 20 extra\n"
+                              "fabrica 2+13\nfabrica 12 20\nfabrica 12 20\nlposicao aa\nlposicao aa -1\nlposicao aa 1.5\nlposicao zz\n"
+                              "lposicao AA\ncompra p aa d\nfim extra\nfim\nfabrica 12 20\n");
     std::ostringstream saida;
     aplicacao.executar(entrada, saida);
     const std::string texto = saida.str();
@@ -154,12 +156,81 @@ static void testarAplicacao() {
     verificar(texto.find("ja foi criada") != std::string::npos, "Recriacao pelo menu");
     verificar(texto.find("opcao desconhecida") != std::string::npos, "Funcionalidade posterior aceite");
     verificar(texto.size() >= 5 && texto.substr(texto.size() - 5) == "Fim.\n", "Saida pelo menu");
-    verificar(entrada.peek() == '1', "Processou entrada depois de terminar");
+    verificar(entrada.peek() == 'f', "Processou entrada depois de terminar");
     Aplicacao eof;
     std::istringstream vazia;
     std::ostringstream fim;
     eof.executar(vazia, fim);
     verificar(fim.str().find("Fim.") != std::string::npos, "Saida por EOF");
+}
+
+static void testarIntegracao() {
+    const std::string invalidos[] = {
+        "fabrica 10 10abc", "fabrica 10 10 extra", "fabrica 1 1",
+        "fabrica 4 4", "fabrica 999999999999999999999 10",
+        "fabrica 10 1.5", "fabrica 10 2+3",
+        "0", "1 10 10", "2 exemplos/mapa1.txt", "3 aa"
+    };
+    for (const std::string& pedido : invalidos) {
+        Aplicacao aplicacao;
+        std::istringstream entrada(pedido + "\nfabrica 5 5\nlposicao aa\nfim\n");
+        std::ostringstream saida;
+        aplicacao.executar(entrada, saida);
+        verificar(saida.str().find("Erro:") != std::string::npos &&
+                  saida.str().find("aa: ") != std::string::npos &&
+                  saida.str().find("ja foi criada") == std::string::npos,
+                  "Entrada invalida criou fabrica ou impediu nova tentativa");
+    }
+    Aplicacao aplicacao;
+    std::istringstream entrada("fabrica 10 10\nlposicao ge 4\nlposicao aaa\n"
+                              "lposicao a\nlposicao zz\nlposicao aa -1\n"
+                              "lposicao aa 2abc\nlposicao aa 1 extra\nfim extra\nfim\nfabrica 5 5\n");
+    std::ostringstream saida;
+    aplicacao.executar(entrada, saida);
+    std::istringstream linhas(saida.str());
+    std::string linha;
+    int posicoes = 0, erros = 0;
+    while (std::getline(linhas, linha)) {
+        if (linha.rfind("> ", 0) == 0) linha.erase(0, 2);
+        if (linha.size() >= 3 && Posicao::formatoValido(linha.substr(0, 2)) && linha[2] == ':')
+            ++posicoes;
+        if (linha.find("Erro:") != std::string::npos) ++erros;
+    }
+    verificar(posicoes == 72 && erros == 7, "Consulta textual, raio ou validacao incorretos");
+    verificar(entrada.peek() == 'f', "Leu depois de fim");
+
+    const std::filesystem::path pasta = "mapas teste integracao";
+    std::filesystem::create_directories(pasta);
+    const auto ficheiro = std::filesystem::absolute(pasta / "mapa teste.txt");
+    {
+        std::ofstream mapa(ficheiro);
+        mapa << "2 2\n.%\n#~\n";
+        verificar(static_cast<bool>(mapa), "Nao criou mapa de teste");
+    }
+    const std::string invalidosFicheiro[] = {
+        "carrega", "carrega \"\"", "carrega \"aspas abertas",
+        "carrega \"" + ficheiro.string() + "\" extra"
+    };
+    for (const std::string& pedido : invalidosFicheiro) {
+        Aplicacao app;
+        std::istringstream comandos(pedido + "\ncarrega \"" + ficheiro.string() +
+                                   "\"\nlposicao aa 1\nfim\n");
+        std::ostringstream resultado;
+        app.executar(comandos, resultado);
+        verificar(resultado.str().find("Erro:") != std::string::npos &&
+                  resultado.str().find("ab: deposito de ferro") != std::string::npos &&
+                  resultado.str().find("bb: deposito de gelo") != std::string::npos,
+                  "Caminho entre aspas, recuperacao ou leitura de mapa falhou");
+    }
+    std::filesystem::remove(ficheiro);
+    std::filesystem::remove(pasta);
+
+    Aplicacao eof;
+    std::istringstream semFim("fabrica 5 5\nlposicao aa");
+    std::ostringstream resultado;
+    eof.executar(semFim, resultado);
+    verificar(resultado.str().find("aa: ") != std::string::npos &&
+              resultado.str().substr(resultado.str().size() - 5) == "Fim.\n", "EOF apos criacao");
 }
 
 int main() {
@@ -168,6 +239,7 @@ int main() {
         testarAleatorio();
         testarConsultaEInterface();
         testarAplicacao();
+        testarIntegracao();
         std::cout << "Testes Meta 1: OK\n";
     } catch (const std::exception& erro) {
         std::cerr << erro.what() << '\n';

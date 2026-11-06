@@ -48,10 +48,10 @@ void Interface::listarTerreno(const Fabrica& fabrica, const Posicao& centro,
 }
 
 void Interface::mostrarMenu(std::ostream& saida) const {
-    saida << "POO 2026/2027 - Meta 1\n"
-          << "Escreve a opcao e os parametros na mesma linha:\n"
-          << "1 <linhas> <colunas>  - criar terreno aleatorio\n"
-          << "2 <ficheiro>         - criar terreno a partir de mapa\n"
-          << "3 <lc> [raio]        - consultar terreno (ex.: 3 aa 1)\n"
-          << "0                    - terminar\n";
+    saida << "Fabrica em Marte - POO 2026/2027 - Meta 1\n"
+          << "Escreve a operacao e os parametros na mesma linha:\n"
+          << "fabrica <linhas> <colunas> - criar terreno aleatorio\n"
+          << "carrega <ficheiro>        - criar terreno a partir de mapa\n"
+          << "lposicao <lc> [raio]      - consultar terreno (ex.: lposicao aa 1)\n"
+          << "fim                       - terminar\n";
 }

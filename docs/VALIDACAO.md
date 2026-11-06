@@ -14,7 +14,7 @@ executado.
 | Estado | Erros não criam fábrica, nova tentativa válida funciona, segunda criação não altera o terreno. |
 | Consulta | Letras, posição exterior, raio 0/1, canto, centro, negativo e INT_MAX; descrição e quantidade. |
 | Apresentação | Régua, símbolos e créditos; fábrica 26x26 em ecrã 29x66. |
-| Saída | Opção 0, EOF, parâmetros extra; nenhuma linha processada depois da saída. |
+| Saída | Comando fim, EOF, parâmetros extra; nenhuma linha processada depois da saída. |
 | Âmbito | Comandos de metas posteriores rejeitados. |
 
 O ZIP é extraído para uma pasta nova e compilado com os mesmos testes antes da
@@ -24,14 +24,14 @@ alterações de comentários não alteram a configuração.
 ## Demonstração em aula
 
 1. Abrir a pasta com CMakeLists.txt, compilar e executar poo_2627.
-2. Introduzir `3 aa`: ainda não existe fábrica.
-3. Introduzir `1 1 1`: as 25 posições especiais não cabem.
-4. Introduzir `1 12 20`: identificar crateras, depósitos, régua e painel.
-5. Consultar `3 aa 1`; escolher um depósito visível e consultar a quantidade.
+2. Introduzir `lposicao aa`: ainda não existe fábrica.
+3. Introduzir `fabrica 1 1`: as 25 posições especiais não cabem.
+4. Introduzir `fabrica 12 20`: identificar crateras, depósitos, régua e painel.
+5. Consultar `lposicao aa 1`; escolher um depósito visível e consultar a quantidade.
 6. Tentar criar novamente: o estado permanece igual.
-7. Terminar com `0`, executar novamente e carregar `2 exemplos/mapa1.txt`.
-8. Consultar `3 ac`: ferro. `3 aa 1` lista quatro posições.
-9. Terminar, executar de novo e carregar `2 exemplos/mapa_minimo.txt`.
+7. Terminar com `fim`, executar novamente e carregar `carrega exemplos/mapa1.txt`.
+8. Consultar `lposicao ac`: ferro. `lposicao aa 1` lista quatro posições.
+9. Terminar, executar de novo e carregar `carrega exemplos/mapa_minimo.txt`.
 10. Explicar o array de Ecra, publicação só após validação, geração sem
     sobreposição, recorte do raio e libertação automática dos objetos.
 
@@ -52,3 +52,11 @@ Um elemento faz a submissão e associa o colega, conforme o enunciado.
 - Todas as constantes de Settings iguais às da versão inicial do projeto.
 - Cópia isolada com outros Settings: limites 12x14, ecrã 30x70, 777 créditos,
   contagens 1/2/3/4 e quantidades fixas de 7 respeitados; original não alterado.
+
+## Validação da integração
+
+Testes em C++20 para comandos textuais e rejeição de opções numéricas, tokens incompletos,
+overflow, parâmetros adicionais, coordenadas inválidas, raio negativo,
+consulta ge/4 com 72 posições, recuperação após erros, caminhos Windows
+com espaços, aspas por fechar, área insuficiente e EOF depois de criar.
+O ecrã máximo e as 40 sementes continuam cobertos pelos testes existentes.

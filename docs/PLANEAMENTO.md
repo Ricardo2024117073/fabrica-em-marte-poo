@@ -25,7 +25,7 @@ Ecra e Fabrica consultam Settings
 
 ## Opções tomadas
 
-- Menu numérico apenas para demonstrar a Meta 1. Não implementa os comandos finais.
+- Entradas textuais apenas para demonstrar a Meta 1. A hierarquia de comandos fica planeada.
 - Terrenos por valor num vector linear, índice linha*colunas+coluna. A proibição
   de coleções aplica-se a Ecra e ao futuro Silo, não ao terreno da fábrica.
 - A criação publica dimensões e terreno só após validação completa. Depois
@@ -122,3 +122,14 @@ POO - Enunciado 2627.pdf, pp. 1-3 (ecrã e terreno), 5-8 (interação, comandos,
 mapas, Settings e restrições), 8-9 (Meta 1). Settings.h fornecido. O exemplo de
 2025/2026 foi consultado; as regras do jardim e o analisador centralizado não
 foram reutilizados.
+
+## Integração de 6 de novembro
+
+A demonstração aceita apenas fabrica, carrega, lposicao e fim. A proposta da Yasmine motivou estes nomes e a leitura
+numérica com istringstream. O domínio e a apresentação continuam separados.
+Cada inteiro deve ocupar um token completo e caber num int. A leitura de
+caminhos usa streams e delimitadores, sem alterar barras invertidas.
+Formato de coordenadas, limites da fábrica e raio são validados em Aplicacao;
+as classes de domínio mantêm exceções para proteger os seus invariantes.
+O projeto usa C++20. A geração de terreno mantém <random> e shuffle: a
+confirmação destas ferramentas com o professor continua pendente.
