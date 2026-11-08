@@ -3,7 +3,7 @@
 
 #include <string>
 
-enum class TipoTerreno { Solo, Cratera, Ferro, Silicio, Gelo };
+enum class TipoTerreno { Solo, Cratera, Ferro, Silicio, Gelo, Invalido };
 
 class Terreno {
 public:

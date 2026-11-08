@@ -1,7 +1,7 @@
 #ifndef POO_2627_FABRICA_H
 #define POO_2627_FABRICA_H
 
-#include <iosfwd>
+#include <iostream>
 #include <random>
 #include <string>
 #include <vector>
@@ -20,7 +20,7 @@ public:
     int colunas() const;
     int creditos() const;
     bool contem(const Posicao& posicao) const;
-    const Terreno& terreno(const Posicao& posicao) const;
+    bool terreno(const Posicao& posicao, Terreno& resultado) const;
     std::vector<Posicao> posicoesNaArea(const Posicao& centro, int raio) const;
 
 private:

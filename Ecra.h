@@ -1,7 +1,7 @@
 #ifndef POO_2627_ECRA_H
 #define POO_2627_ECRA_H
 
-#include <iosfwd>
+#include <iostream>
 #include <string>
 #include "Settings.h"
 

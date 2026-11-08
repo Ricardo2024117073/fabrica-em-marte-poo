@@ -6,6 +6,7 @@
 class Posicao {
 public:
     Posicao(int linha, int coluna);
+    bool valida() const;
     int linha() const;
     int coluna() const;
     std::string texto() const;

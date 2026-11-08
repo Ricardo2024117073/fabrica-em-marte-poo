@@ -1,96 +1,62 @@
-# POO 2026/2027 - Meta 1
+# Fábrica em Marte - POO 2026/2027
 
 Ricardo Santos - 2024117073
+
 Yasmine Pina - 2024153072
 
-Simulador de fábrica em Marte, limitado ao checkpoint 1. Implementa o ecrã
-virtual, criação de terreno aleatório ou por mapa, apresentação da fábrica e
-painel, consulta do terreno e saída limpa.
+Projeto em C++17 para a Meta 1: ecrã virtual, criação e apresentação da fábrica,
+carregamento de mapas, consulta do terreno e saída do programa.
 
-## Compilar e executar
+## Compilar
 
-No CLion, abrir esta pasta como projeto CMake, escolher a toolchain MinGW e
-executar o alvo **poo_2627** (CMake Application). Não executar main.cpp isoladamente.
-O projeto está configurado para C++20. O programa só utiliza a biblioteca standard.
+No CLion, abrir a pasta que contém CMakeLists.txt e executar o alvo
+`poo_2627` como CMake Application. Não executar main.cpp isoladamente.
 
-Com CMake disponível no PATH:
+Com CMake e um compilador C++17 configurados:
 
 ```text
 cmake -S . -B build
 cmake --build build
-ctest --test-dir build --output-on-failure
 ```
 
-Os testes também podem ser executados pelos alvos `teste_ecra` e `teste_meta1`.
-CMake copia `exemplos` para a pasta de compilação, permitindo usar os mapas a
-partir da raiz do projeto ou dessa pasta.
+## Utilização
 
-## Demonstração da Meta 1
+Escrever a operação e os parâmetros na mesma linha:
 
-A demonstração recebe o nome da operação e todos os parâmetros na mesma linha:
-
-| Entrada | Resultado |
+| Operação | Resultado |
 | --- | --- |
-| `fabrica 12 20` | Cria uma fábrica aleatória de 12 linhas e 20 colunas. |
-| `carrega exemplos/mapa1.txt` | Cria a fábrica a partir do mapa fornecido. |
-| `carrega "pasta com espacos/mapa.txt"` | Aceita caminhos com espaços entre aspas. |
-| `lposicao ac` | Consulta apenas o terreno de ac. |
-| `lposicao aa 1` | Consulta um quadrado de raio 1, recortado nos limites. |
-| `fim` | Termina e liberta os recursos. |
+| `fabrica 10 10` | Cria terreno aleatório com 10 linhas e 10 colunas. |
+| `carrega "caminho/mapa.txt"` | Cria terreno a partir de um ficheiro fornecido pelo utilizador. |
+| `lposicao ac` | Consulta o terreno de ac. |
+| `lposicao aa 1` | Consulta a área de raio 1 em redor de aa. |
+| `fim` | Termina o programa. |
 
-Escolher **uma** das formas de criação em cada execução. A fábrica não pode ser
-substituída ou redimensionada. Um erro permite tentar de novo. O fim da entrada
-(EOF) também termina o programa.
+Escolher uma das formas de criação por execução. A fábrica não pode ser
+substituída nem redimensionada. Entradas inválidas permitem tentar novamente.
 
-Exemplo completo:
+## Mapas e Settings
 
-```text
-carrega exemplos/mapa1.txt
-lposicao ac
-lposicao aa 1
-fim
-```
+A primeira linha do mapa contém linhas e colunas. Seguem-se as linhas do terreno,
+com o número exato de caracteres indicado: `.` solo, `#` cratera, `%` ferro,
+`$` silício e `~` gelo. Usar aspas nos caminhos que contenham espaços.
 
-Este menu demonstra as funcionalidades da Meta 1. A hierarquia polimórfica
-`Comando`, os comandos textuais completos, `ajuda`, `executa`, máquinas e tempo
-ficam apenas planeados: pertencem às etapas seguintes do enunciado.
+Dimensões máximas, contagens, créditos e quantidades vêm de Settings.h.
+Com os valores fornecidos, o terreno aleatório precisa de pelo menos 25 posições.
+O painel apresenta informação parcial; não existe avanço de tempo nesta meta.
 
-## Mapas e configuração
+## Organização
 
-A primeira linha contém dois inteiros positivos, linhas e colunas. Seguem-se
-exatamente tantas linhas quantas as indicadas, cada uma com o número exato de
-colunas. Símbolos: `.` solo, `#` cratera, `%` ferro, `$` silício e `~` gelo.
-São aceites finais de linha LF/CRLF e a última linha pode terminar sem newline.
-Espaços no terreno, símbolos desconhecidos e linhas adicionais são erros.
+- main.cpp: leitura, validação e execução das operações.
+- Ecra: buffer de caracteres, cursor, escrita e molduras.
+- Posicao: coordenadas e conversão de letras.
+- Terreno: tipo e quantidade de recurso.
+- Fabrica: criação, mapas e consultas.
+- Interface: apresentação da fábrica e das consultas.
+- Relatorio_Meta1.pdf: decisões e planeamento das classes futuras.
 
-Limites, contagens, créditos e quantidades dos depósitos vêm de `Settings.h`.
-Uma área aleatória que não comporte as crateras e depósitos é rejeitada sem
-reduzir as quantidades. Com os valores fornecidos, são necessárias 25 posições.
-Um mapa pode ser menor: `exemplos/mapa_minimo.txt` demonstra 1x1. As quantidades
-dos depósitos de ambos os modos são aleatórias no intervalo inclusivo configurado.
-No ecrã, o solo é um espaço. O painel mostra os créditos iniciais e zero instantes,
-máquinas e engenheiros: informação parcial, sem simulação nesta meta.
+O código utiliza a biblioteca standard. As validações usam condições e resultados
+de sucesso/erro, sem exception ou stdexcept. Os limites e o baralhamento usam
+comparações e ciclos, sem algorithm. Mantêm-se limits e random.
 
-## Documentação e entrega
-
-- `docs/PLANEAMENTO.md`: classes atuais e futuras, relações e decisões.
-- `docs/VALIDACAO.md`: verificações e roteiro de defesa.
-- `Relatorio_Meta1.pdf`: relatório, capa e quatro páginas de conteúdo.
-- `entrega/`: ZIP com projeto e relatório, sem executáveis ou ficheiros de build.
-
-Os valores de Settings foram preservados; só a decoração dos comentários foi
-simplificada. O trabalho do ano passado não faz parte deste projeto.
-
-Plano: https://app.notion.com/p/40d048971f7d8199a4f7f97d2b908c8a
-
-## Integração da versão da Yasmine
-
-Foram aproveitados os nomes descritivos das operações e a leitura por streams.
-A conversão valida o parâmetro inteiro completo e rejeita overflow; caminhos
-com espaços são lidos entre aspas, preservando barras invertidas. Coordenadas
-e raio são validados antes da consulta.
-
-Mantêm-se as seis classes, o Settings fornecido, os mapas, o raio, o tamanho
-adaptável do ecrã e a geração sem sobreposições nem ciclos de procura de espaço.
-Os nomes são entradas da demonstração da Meta 1; a hierarquia de comandos
-continua planeada para a Meta 2.
+Os testes, materiais das aulas, ficheiros temporários e produtos de compilação
+não fazem parte desta versão do repositório. O ZIP da entrega é mantido localmente.

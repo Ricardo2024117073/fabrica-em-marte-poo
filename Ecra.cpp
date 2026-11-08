@@ -1,11 +1,10 @@
 #include "Ecra.h"
-#include <algorithm>
 #include <limits>
 #include <ostream>
 
 Ecra::Ecra(int linhas, int colunas)
-    : linhas_(std::clamp(linhas, 1, Settings::ecra_max_linhas)),
-      colunas_(std::clamp(colunas, 1, Settings::ecra_max_colunas)) {
+    : linhas_(linhas < 1 ? 1 : linhas > Settings::ecra_max_linhas ? Settings::ecra_max_linhas : linhas),
+      colunas_(colunas < 1 ? 1 : colunas > Settings::ecra_max_colunas ? Settings::ecra_max_colunas : colunas) {
     limpar();
 }
 

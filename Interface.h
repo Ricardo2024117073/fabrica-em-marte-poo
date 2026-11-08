@@ -1,7 +1,7 @@
 #ifndef POO_2627_INTERFACE_H
 #define POO_2627_INTERFACE_H
 
-#include <iosfwd>
+#include <iostream>
 #include "Fabrica.h"
 
 class Interface {

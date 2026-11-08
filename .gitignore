@@ -9,3 +9,9 @@
 *.dll
 /entrega/
 /tmp/
+
+/tests/
+/docs/
+/exemplos/
+/Material teorico e pratico/
+/build-tests/

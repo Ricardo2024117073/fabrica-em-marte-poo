@@ -1,10 +1,9 @@
 #include "Terreno.h"
-#include <stdexcept>
 
 Terreno::Terreno(TipoTerreno tipo, int quantidade)
     : tipo_(tipo), quantidade_(quantidade) {
     if (quantidade < 0 || (!deposito() && quantidade != 0))
-        throw std::invalid_argument("Quantidade de terreno invalida.");
+        tipo_ = TipoTerreno::Invalido;
 }
 
 TipoTerreno Terreno::tipo() const { return tipo_; }
@@ -22,6 +21,7 @@ char Terreno::simbolo() const {
     case TipoTerreno::Ferro: return '%';
     case TipoTerreno::Silicio: return '$';
     case TipoTerreno::Gelo: return '~';
+    case TipoTerreno::Invalido: return '?';
     }
     return ' ';
 }
@@ -33,6 +33,7 @@ std::string Terreno::descricao() const {
     case TipoTerreno::Ferro: return "deposito de ferro";
     case TipoTerreno::Silicio: return "deposito de silicio";
     case TipoTerreno::Gelo: return "deposito de gelo";
+    case TipoTerreno::Invalido: return "terreno invalido";
     }
     return "terreno desconhecido";
 }
@@ -49,6 +50,6 @@ TipoTerreno Terreno::tipoDoMapa(char simbolo) {
     case '%': return TipoTerreno::Ferro;
     case '$': return TipoTerreno::Silicio;
     case '~': return TipoTerreno::Gelo;
-    default: throw std::invalid_argument("Simbolo de mapa invalido.");
+    default: return TipoTerreno::Invalido;
     }
 }

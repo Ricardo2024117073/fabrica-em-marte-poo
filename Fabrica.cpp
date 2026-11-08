@@ -1,10 +1,7 @@
 #include "Fabrica.h"
 #include "Settings.h"
-#include <algorithm>
 #include <fstream>
-#include <numeric>
 #include <sstream>
-#include <stdexcept>
 
 Fabrica::Fabrica() : Fabrica(std::random_device{}()) {}
 
@@ -20,8 +17,8 @@ bool Fabrica::dimensoesValidas(int linhas, int colunas, std::string& erro) {
     if (linhas < 1 || colunas < 1 || linhas > Settings::fabrica_max_linhas ||
         colunas > Settings::fabrica_max_colunas || linhas > 26 || colunas > 26) {
         erro = "Dimensoes invalidas. Limites: 1.." +
-               std::to_string(std::min(Settings::fabrica_max_linhas, 26)) + " linhas e 1.." +
-               std::to_string(std::min(Settings::fabrica_max_colunas, 26)) + " colunas.";
+               std::to_string((Settings::fabrica_max_linhas < 26 ? Settings::fabrica_max_linhas : 26)) + " linhas e 1.." +
+               std::to_string((Settings::fabrica_max_colunas < 26 ? Settings::fabrica_max_colunas : 26)) + " colunas.";
         return false;
     }
     return true;
@@ -81,8 +78,15 @@ bool Fabrica::criarAleatoria(int linhas, int colunas, std::string& erro) {
 
     std::vector<Terreno> novos(static_cast<std::size_t>(capacidade));
     std::vector<int> posicoes(static_cast<std::size_t>(capacidade));
-    std::iota(posicoes.begin(), posicoes.end(), 0);
-    std::shuffle(posicoes.begin(), posicoes.end(), gerador_);
+    for (int i = 0; i < capacidade; ++i)
+        posicoes[i] = i;
+    for (int i = capacidade - 1; i > 0; --i) {
+        std::uniform_int_distribution<int> escolher(0, i);
+        const int j = escolher(gerador_);
+        const int anterior = posicoes[i];
+        posicoes[i] = posicoes[j];
+        posicoes[j] = anterior;
+    }
     std::size_t proxima = 0;
     for (int tipo = 0; tipo < 4; ++tipo)
         for (int n = 0; n < quantidades[tipo]; ++n)
@@ -171,27 +175,33 @@ bool Fabrica::carregar(std::istream& origem, std::string& erro) {
 }
 
 bool Fabrica::contem(const Posicao& posicao) const {
-    return criada() && posicao.linha() < linhas_ && posicao.coluna() < colunas_;
+    return criada() && posicao.valida() && posicao.linha() < linhas_ && posicao.coluna() < colunas_;
 }
 
-const Terreno& Fabrica::terreno(const Posicao& posicao) const {
+bool Fabrica::terreno(const Posicao& posicao, Terreno& resultado) const {
     if (!contem(posicao))
-        throw std::out_of_range("Posicao fora da fabrica.");
-    return terrenos_[static_cast<std::size_t>(posicao.linha() * colunas_ + posicao.coluna())];
+        return false;
+    resultado = terrenos_[static_cast<std::size_t>(posicao.linha() * colunas_ + posicao.coluna())];
+    return true;
 }
 
 std::vector<Posicao> Fabrica::posicoesNaArea(const Posicao& centro, int raio) const {
-    if (!contem(centro))
-        throw std::out_of_range("Posicao fora da fabrica.");
-    if (raio < 0)
-        throw std::invalid_argument("O raio nao pode ser negativo.");
-    // Um raio maior do que a fabrica tem o mesmo resultado e evita overflow.
-    raio = std::min(raio, std::max(linhas_, colunas_));
     std::vector<Posicao> resultado;
-    for (int l = std::max(0, centro.linha() - raio);
-         l <= std::min(linhas_ - 1, centro.linha() + raio); ++l)
-        for (int c = std::max(0, centro.coluna() - raio);
-             c <= std::min(colunas_ - 1, centro.coluna() + raio); ++c)
+    if (!contem(centro) || raio < 0)
+        return resultado;
+    const int maiorDimensao = linhas_ > colunas_ ? linhas_ : colunas_;
+    if (raio > maiorDimensao)
+        raio = maiorDimensao;
+    int inicioLinha = centro.linha() - raio;
+    int fimLinha = centro.linha() + raio;
+    int inicioColuna = centro.coluna() - raio;
+    int fimColuna = centro.coluna() + raio;
+    if (inicioLinha < 0) inicioLinha = 0;
+    if (inicioColuna < 0) inicioColuna = 0;
+    if (fimLinha >= linhas_) fimLinha = linhas_ - 1;
+    if (fimColuna >= colunas_) fimColuna = colunas_ - 1;
+    for (int l = inicioLinha; l <= fimLinha; ++l)
+        for (int c = inicioColuna; c <= fimColuna; ++c)
             resultado.emplace_back(l, c);
     return resultado;
 }
