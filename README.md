@@ -56,7 +56,11 @@ O painel apresenta informação parcial; não existe avanço de tempo nesta meta
 
 O código utiliza a biblioteca standard. As validações usam condições e resultados
 de sucesso/erro, sem exception ou stdexcept. Os limites e o baralhamento usam
-comparações e ciclos, sem algorithm. Mantêm-se limits e random.
+comparações e ciclos, sem algorithm. Mantém-se limits. A geração usa rand e srand de cstdlib, com time de ctime.
+A semente é inicializada uma vez no main. O baralhamento mantém posições únicas;
+as quantidades respeitam o intervalo de Settings. O operador % pode favorecer
+ligeiramente certos resultados; execuções iniciadas no mesmo segundo podem
+produzir o mesmo terreno.
 
 Os testes, materiais das aulas, ficheiros temporários e produtos de compilação
 não fazem parte desta versão do repositório. O ZIP da entrega é mantido localmente.

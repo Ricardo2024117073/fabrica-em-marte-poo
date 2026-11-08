@@ -1,12 +1,10 @@
 #include "Fabrica.h"
 #include "Settings.h"
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
 
-Fabrica::Fabrica() : Fabrica(std::random_device{}()) {}
-
-Fabrica::Fabrica(unsigned int semente)
-    : creditos_(Settings::fabrica_creditos_iniciais), gerador_(semente) {}
+Fabrica::Fabrica() : creditos_(Settings::fabrica_creditos_iniciais) {}
 
 bool Fabrica::criada() const { return !terrenos_.empty(); }
 int Fabrica::linhas() const { return linhas_; }
@@ -36,9 +34,9 @@ bool Fabrica::quantidadesValidas(std::string& erro) {
 Terreno Fabrica::criarTerreno(TipoTerreno tipo) {
     if (tipo == TipoTerreno::Solo || tipo == TipoTerreno::Cratera)
         return Terreno(tipo);
-    std::uniform_int_distribution<int> quantidade(Settings::deposito_quantidade_min,
-                                                  Settings::deposito_quantidade_max);
-    return Terreno(tipo, quantidade(gerador_));
+    const int intervalo = Settings::deposito_quantidade_max - Settings::deposito_quantidade_min + 1;
+    const int quantidade = Settings::deposito_quantidade_min + std::rand() % intervalo;
+    return Terreno(tipo, quantidade);
 }
 
 void Fabrica::assumirTerrenos(int linhas, int colunas, std::vector<Terreno>& terrenos) {
@@ -81,8 +79,7 @@ bool Fabrica::criarAleatoria(int linhas, int colunas, std::string& erro) {
     for (int i = 0; i < capacidade; ++i)
         posicoes[i] = i;
     for (int i = capacidade - 1; i > 0; --i) {
-        std::uniform_int_distribution<int> escolher(0, i);
-        const int j = escolher(gerador_);
+        const int j = std::rand() % (i + 1);
         const int anterior = posicoes[i];
         posicoes[i] = posicoes[j];
         posicoes[j] = anterior;

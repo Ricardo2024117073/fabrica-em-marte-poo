@@ -1,5 +1,7 @@
 #include "Fabrica.h"
 #include "Interface.h"
+#include <cstdlib>
+#include <ctime>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -88,6 +90,7 @@ static bool processarLinha(const std::string& linha, Fabrica& fabrica,
 }
 
 int main() {
+    std::srand(static_cast<unsigned int>(std::time(nullptr)));
     Fabrica fabrica;
     Interface interface;
     interface.mostrarMenu(std::cout);
