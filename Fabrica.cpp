@@ -3,10 +3,18 @@
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
+#include <limits>
+#include "Silo.h"
 
 Fabrica::Fabrica() : creditos_(Settings::fabrica_creditos_iniciais) {}
 
-bool Fabrica::criada() const { return !terrenos_.empty(); }
+Fabrica::~Fabrica() {
+    for (int i=0; i<linhas_*colunas_; ++i) delete maquinas_[i];
+    delete[] maquinas_;
+    delete[] terrenos_;
+}
+
+bool Fabrica::criada() const { return terrenos_ != nullptr; }
 int Fabrica::linhas() const { return linhas_; }
 int Fabrica::colunas() const { return colunas_; }
 int Fabrica::creditos() const { return creditos_; }
@@ -39,8 +47,10 @@ Terreno Fabrica::criarTerreno(TipoTerreno tipo) {
     return Terreno(tipo, quantidade);
 }
 
-void Fabrica::assumirTerrenos(int linhas, int colunas, std::vector<Terreno>& terrenos) {
-    terrenos_.swap(terrenos);
+void Fabrica::assumirTerrenos(int linhas, int colunas, Terreno* novosTerrenos) {
+    delete[] terrenos_;
+    terrenos_ = novosTerrenos;
+    maquinas_ = new Maquina*[linhas * colunas]{};
     linhas_ = linhas;
     colunas_ = colunas;
 }
@@ -53,12 +63,13 @@ bool Fabrica::criarAleatoria(int linhas, int colunas, std::string& erro) {
     }
     if (!dimensoesValidas(linhas, colunas, erro) || !quantidadesValidas(erro))
         return false;
+
     const int quantidades[] = {Settings::fabrica_num_crateras,
-                              Settings::fabrica_num_depositos_ferro,
-                              Settings::fabrica_num_depositos_silicio,
-                              Settings::fabrica_num_depositos_gelo};
+                               Settings::fabrica_num_depositos_ferro,
+                               Settings::fabrica_num_depositos_silicio,
+                               Settings::fabrica_num_depositos_gelo};
     const TipoTerreno tipos[] = {TipoTerreno::Cratera, TipoTerreno::Ferro,
-                                TipoTerreno::Silicio, TipoTerreno::Gelo};
+                                 TipoTerreno::Silicio, TipoTerreno::Gelo};
     long long total = 0;
     for (int quantidade : quantidades) {
         if (quantidade < 0) {
@@ -74,21 +85,24 @@ bool Fabrica::criarAleatoria(int linhas, int colunas, std::string& erro) {
         return false;
     }
 
-    std::vector<Terreno> novos(static_cast<std::size_t>(capacidade));
-    std::vector<int> posicoes(static_cast<std::size_t>(capacidade));
+    Terreno* novos = new Terreno[capacidade];
+    int* posicoes = new int[capacidade];
     for (int i = 0; i < capacidade; ++i)
         posicoes[i] = i;
+
     for (int i = capacidade - 1; i > 0; --i) {
         const int j = std::rand() % (i + 1);
         const int anterior = posicoes[i];
         posicoes[i] = posicoes[j];
         posicoes[j] = anterior;
     }
-    std::size_t proxima = 0;
+
+    int proxima = 0;
     for (int tipo = 0; tipo < 4; ++tipo)
         for (int n = 0; n < quantidades[tipo]; ++n)
-            novos[static_cast<std::size_t>(posicoes[proxima++])] = criarTerreno(tipos[tipo]);
+            novos[posicoes[proxima++]] = criarTerreno(tipos[tipo]);
 
+    delete[] posicoes;
     assumirTerrenos(linhas, colunas, novos);
     return true;
 }
@@ -118,6 +132,11 @@ bool Fabrica::carregar(std::istream& origem, std::string& erro) {
         erro = "Falta a primeira linha com as dimensoes do mapa.";
         return false;
     }
+    if (linha.size() >= 3 &&
+        static_cast<unsigned char>(linha[0]) == 0xEF &&
+        static_cast<unsigned char>(linha[1]) == 0xBB &&
+        static_cast<unsigned char>(linha[2]) == 0xBF)
+        linha.erase(0, 3);
     std::istringstream cabecalho(linha);
     int nl = 0, nc = 0;
     std::string textoLinhas, textoColunas, extra;
@@ -135,38 +154,44 @@ bool Fabrica::carregar(std::istream& origem, std::string& erro) {
     if (!dimensoesValidas(nl, nc, erro) || !quantidadesValidas(erro))
         return false;
 
-    std::vector<Terreno> novos;
-    novos.reserve(static_cast<std::size_t>(nl * nc));
+    Terreno* novos = new Terreno[nl * nc];
+    int indice = 0;
+
     for (int l = 0; l < nl; ++l) {
         if (!std::getline(origem, linha)) {
+            delete[] novos;
             erro = "Faltam linhas de terreno no mapa.";
             return false;
         }
         if (!linha.empty() && linha.back() == '\r')
             linha.pop_back();
         if (linha.size() != static_cast<std::size_t>(nc)) {
+            delete[] novos;
             erro = "A linha " + std::to_string(l + 2) + " deve ter exatamente " +
                    std::to_string(nc) + " caracteres.";
             return false;
         }
         for (char simbolo : linha) {
             if (!Terreno::simboloMapaValido(simbolo)) {
+                delete[] novos;
                 erro = "Simbolo invalido na linha " + std::to_string(l + 2) +
                        ". Permitidos: . # % $ ~";
                 return false;
             }
-            novos.push_back(criarTerreno(Terreno::tipoDoMapa(simbolo)));
+            novos[indice++] = criarTerreno(Terreno::tipoDoMapa(simbolo));
         }
     }
     if (std::getline(origem, linha)) {
+        delete[] novos;
         erro = "O mapa tem linhas a mais.";
         return false;
     }
     if (origem.bad()) {
+        delete[] novos;
         erro = "Erro de leitura do mapa.";
         return false;
     }
-    // So publica o terreno depois de validar o ficheiro completo.
+
     assumirTerrenos(nl, nc, novos);
     return true;
 }
@@ -178,17 +203,19 @@ bool Fabrica::contem(const Posicao& posicao) const {
 bool Fabrica::terreno(const Posicao& posicao, Terreno& resultado) const {
     if (!contem(posicao))
         return false;
-    resultado = terrenos_[static_cast<std::size_t>(posicao.linha() * colunas_ + posicao.coluna())];
+    resultado = terrenos_[posicao.linha() * colunas_ + posicao.coluna()];
     return true;
 }
 
-std::vector<Posicao> Fabrica::posicoesNaArea(const Posicao& centro, int raio) const {
-    std::vector<Posicao> resultado;
+Posicao* Fabrica::posicoesNaArea(const Posicao& centro, int raio, int& total) const {
+    total = 0;
     if (!contem(centro) || raio < 0)
-        return resultado;
+        return nullptr;
+
     const int maiorDimensao = linhas_ > colunas_ ? linhas_ : colunas_;
     if (raio > maiorDimensao)
         raio = maiorDimensao;
+
     int inicioLinha = centro.linha() - raio;
     int fimLinha = centro.linha() + raio;
     int inicioColuna = centro.coluna() - raio;
@@ -197,8 +224,168 @@ std::vector<Posicao> Fabrica::posicoesNaArea(const Posicao& centro, int raio) co
     if (inicioColuna < 0) inicioColuna = 0;
     if (fimLinha >= linhas_) fimLinha = linhas_ - 1;
     if (fimColuna >= colunas_) fimColuna = colunas_ - 1;
+
+    total = (fimLinha - inicioLinha + 1) * (fimColuna - inicioColuna + 1);
+    Posicao* resultado = new Posicao[total];
+    int idx = 0;
     for (int l = inicioLinha; l <= fimLinha; ++l)
         for (int c = inicioColuna; c <= fimColuna; ++c)
-            resultado.emplace_back(l, c);
+            resultado[idx++] = Posicao(l, c);
+
     return resultado;
+}
+long long Fabrica::instante() const { return instante_; }
+int Fabrica::numeroMaquinas() const { return numeroMaquinas_; }
+Maquina* Fabrica::procurar(const Posicao& p) const {
+    return contem(p) ? maquinas_[p.linha()*colunas_+p.coluna()] : nullptr;
+}
+const Maquina* Fabrica::maquina(const Posicao& p) const { return procurar(p); }
+bool Fabrica::comprar(char tipo, const Posicao& p, char dir, std::string& erro) {
+    erro.clear();
+    if (!contem(p)) erro="Posicao fora da fabrica ou fabrica por criar.";
+    else if (!Maquina::tipoValido(tipo) || !Maquina::direcaoValida(dir)) erro="Tipo ou direcao invalido.";
+    else if (procurar(p)) erro="A posicao ja tem uma maquina.";
+    else if (terrenos_[p.linha()*colunas_+p.coluna()].tipo()==TipoTerreno::Cratera) erro="Nao pode comprar numa cratera.";
+    else if (creditos_ < Maquina::custoTipo(tipo)) erro="Creditos insuficientes.";
+    if (!erro.empty()) return false;
+    Maquina* nova=nullptr;
+    switch(tipo) {
+    case 'p': nova=new Perfuradora(p,dir); break;
+    case 't': nova=new Transportador(p,dir); break;
+    case 'r': nova=new Refinaria(p,dir); break;
+    case 'o': nova=new Oficina(p,dir); break;
+    case 's': nova=new Silo(p,dir); break;
+    case 'l': nova=new Lancador(p,dir); break;
+    }
+    maquinas_[p.linha()*colunas_+p.coluna()]=nova;
+    creditos_-=Maquina::custoTipo(tipo);
+    ++numeroMaquinas_;
+    return true;
+}
+bool Fabrica::vender(const Posicao& p, std::string& erro) {
+    erro.clear();
+    Maquina* m=procurar(p);
+    if (!m) { erro="Nao existe maquina nessa posicao."; return false; }
+    creditos_+=Maquina::custoTipo(m->tipo())*Settings::maquina_percentagem_venda/100;
+    delete m;
+    maquinas_[p.linha()*colunas_+p.coluna()]=nullptr;
+    --numeroMaquinas_;
+    return true;
+}
+bool Fabrica::rodar(const Posicao& p, char dir, std::string& erro) {
+    erro.clear();
+    Maquina* m=procurar(p);
+    if (!m || !Maquina::direcaoValida(dir)) { erro="Maquina inexistente ou direcao invalida."; return false; }
+    m->rodar(dir);
+    return true;
+}
+bool Fabrica::avancar(std::string& erro) {
+    erro.clear();
+    if (!criada()) { erro="Cria primeiro a fabrica."; return false; }
+    if (instante_==std::numeric_limits<long long>::max()) { erro="Limite do contador de instantes atingido."; return false; }
+    ++instante_;
+    extraidos_=entregues_=perdidos_=bloqueios_=0;
+    esgotados_.clear();
+    for (int i=0; i<linhas_*colunas_; ++i)
+        if (maquinas_[i]) maquinas_[i]->atuar(*this, instante_);
+    return true;
+}
+bool Fabrica::entregar(const Maquina& origem, Item* item) {
+    int l=origem.posicao().linha(), c=origem.posicao().coluna();
+    switch(origem.direcao()) { case 'c': --l; break; case 'b': ++l; break; case 'e': --c; break; case 'd': ++c; break; }
+    Maquina* destino=procurar(Posicao(l,c));
+    if (!destino || !destino->receber(item, instante_)) return false;
+    ++entregues_;
+    return true;
+}
+Item* Fabrica::extrair(const Posicao& p) {
+    if (!contem(p)) return nullptr;
+    Terreno& t=terrenos_[p.linha()*colunas_+p.coluna()];
+    if (!t.deposito() || t.quantidade()==0) return nullptr;
+    TipoItem tipo=TipoItem::Ferro;
+    if (t.tipo()==TipoTerreno::Silicio) tipo=TipoItem::Silicio;
+    if (t.tipo()==TipoTerreno::Gelo) tipo=TipoItem::Gelo;
+    Item* resultado=new Item(tipo);
+    const int restante=t.quantidade()-1;
+    t=restante ? Terreno(t.tipo(),restante) : Terreno();
+    ++extraidos_;
+    if (!restante) { if (!esgotados_.empty()) esgotados_+=", "; esgotados_+=p.texto(); }
+    return resultado;
+}
+void Fabrica::registarPerda() { ++perdidos_; }
+void Fabrica::registarBloqueio() { ++bloqueios_; }
+std::string Fabrica::resumo() const {
+    return "Extraidos: "+std::to_string(extraidos_)+"\nEntregas: "+std::to_string(entregues_)+
+        "\nPerdidos: "+std::to_string(perdidos_)+"\nBloqueadas: "+std::to_string(bloqueios_)+
+        "\nEsgotados: "+(esgotados_.empty()?"nenhum":esgotados_);
+}
+void Fabrica::estado(std::ostream& saida) const {
+    saida << "Instante: " << instante_ << "\nCreditos: " << creditos_ << "\nMaquinas: " << numeroMaquinas_ << '\n';
+    for (int i=0; i<linhas_*colunas_; ++i)
+        if (maquinas_[i]) saida << maquinas_[i]->descricao() << '\n';
+    saida << "Total Engenheiros: 0\nItens enviados para a Terra desde o inicio:\n";
+    for (int i=0; i<7; ++i) saida << Item(static_cast<TipoItem>(i)).nome() << ": 0\n";
+    saida << "No ultimo instante:\n" << resumo() << '\n';
+}
+
+Fabrica::Fabrica(const Fabrica& outra)
+    : linhas_(outra.linhas_), colunas_(outra.colunas_), creditos_(outra.creditos_),
+      instante_(outra.instante_), numeroMaquinas_(outra.numeroMaquinas_),
+      extraidos_(outra.extraidos_), entregues_(outra.entregues_),
+      perdidos_(outra.perdidos_), bloqueios_(outra.bloqueios_), esgotados_(outra.esgotados_) {
+    if (!outra.criada()) return;
+    try {
+        terrenos_ = new Terreno[linhas_ * colunas_];
+        maquinas_ = new Maquina*[linhas_ * colunas_]{};
+        for (int i = 0; i < linhas_ * colunas_; ++i) {
+            terrenos_[i] = outra.terrenos_[i];
+            if (outra.maquinas_[i]) maquinas_[i] = outra.maquinas_[i]->clone();
+        }
+    } catch (...) {
+        if (maquinas_)
+            for (int i = 0; i < linhas_ * colunas_; ++i) delete maquinas_[i];
+        delete[] maquinas_;
+        delete[] terrenos_;
+        throw;
+    }
+}
+Fabrica& Fabrica::operator=(const Fabrica& outra) {
+    if (this == &outra) return *this;
+    Fabrica copia(outra);
+    // A copia fica com os recursos anteriores e liberta-os no seu destrutor.
+    int anterior_linhas_ = linhas_;
+    linhas_ = copia.linhas_;
+    copia.linhas_ = anterior_linhas_;
+    int anterior_colunas_ = colunas_;
+    colunas_ = copia.colunas_;
+    copia.colunas_ = anterior_colunas_;
+    int anterior_creditos_ = creditos_;
+    creditos_ = copia.creditos_;
+    copia.creditos_ = anterior_creditos_;
+    Terreno* anterior_terrenos_ = terrenos_;
+    terrenos_ = copia.terrenos_;
+    copia.terrenos_ = anterior_terrenos_;
+    Maquina** anterior_maquinas_ = maquinas_;
+    maquinas_ = copia.maquinas_;
+    copia.maquinas_ = anterior_maquinas_;
+    long long anterior_instante_ = instante_;
+    instante_ = copia.instante_;
+    copia.instante_ = anterior_instante_;
+    int anterior_numeroMaquinas_ = numeroMaquinas_;
+    numeroMaquinas_ = copia.numeroMaquinas_;
+    copia.numeroMaquinas_ = anterior_numeroMaquinas_;
+    int anterior_extraidos_ = extraidos_;
+    extraidos_ = copia.extraidos_;
+    copia.extraidos_ = anterior_extraidos_;
+    int anterior_entregues_ = entregues_;
+    entregues_ = copia.entregues_;
+    copia.entregues_ = anterior_entregues_;
+    int anterior_perdidos_ = perdidos_;
+    perdidos_ = copia.perdidos_;
+    copia.perdidos_ = anterior_perdidos_;
+    int anterior_bloqueios_ = bloqueios_;
+    bloqueios_ = copia.bloqueios_;
+    copia.bloqueios_ = anterior_bloqueios_;
+    esgotados_.swap(copia.esgotados_);
+    return *this;
 }

@@ -1,6 +1,7 @@
 #include "Interface.h"
 #include "Ecra.h"
 #include <ostream>
+#include <sstream>
 
 void Interface::mostrarFabrica(const Fabrica& fabrica, std::ostream& saida) const {
     if (!fabrica.criada()) {
@@ -10,7 +11,7 @@ void Interface::mostrarFabrica(const Fabrica& fabrica, std::ostream& saida) cons
     const int larguraFabrica = fabrica.colunas() + 4;
     const int colunaPainel = larguraFabrica + 2;
     const int larguraPainel = 34;
-    const int alturaPainel = 6;
+    const int alturaPainel = 15;
     const int altura = (fabrica.linhas() + 3 > alturaPainel ? fabrica.linhas() + 3 : alturaPainel);
     const int largura = colunaPainel + larguraPainel;
     if (altura > Settings::ecra_max_linhas || largura > Settings::ecra_max_colunas) {
@@ -27,14 +28,21 @@ void Interface::mostrarFabrica(const Fabrica& fabrica, std::ostream& saida) cons
         for (int c = 0; c < fabrica.colunas(); ++c) {
             Terreno terreno;
             if (fabrica.terreno(Posicao(l, c), terreno))
-                ecra.escrever(l + 2, c + 2, terreno.simbolo());
+                ecra.escrever(l + 2, c + 2, fabrica.maquina(Posicao(l,c)) ?
+                    fabrica.maquina(Posicao(l,c))->simbolo() : terreno.simbolo());
         }
     }
     ecra.moldura(0, colunaPainel, alturaPainel, larguraPainel);
-    ecra.escrever(1, colunaPainel + 2, "Instante: 0");
+    ecra.escrever(1, colunaPainel + 2, "Instante: " + std::to_string(fabrica.instante()));
     ecra.escrever(2, colunaPainel + 2, "Creditos: " + std::to_string(fabrica.creditos()));
-    ecra.escrever(3, colunaPainel + 2, "Maquinas: 0");
+    ecra.escrever(3, colunaPainel + 2, "Maquinas: " + std::to_string(fabrica.numeroMaquinas()));
     ecra.escrever(4, colunaPainel + 2, "Engenheiros: 0");
+    ecra.escrever(6, colunaPainel + 2, "No ultimo instante:");
+    std::istringstream resumo(fabrica.resumo());
+    std::string linha;
+    int l=7;
+    while (std::getline(resumo,linha) && l<alturaPainel-1)
+        ecra.escrever(l++,colunaPainel+2,linha.substr(0,larguraPainel-4));
     ecra.mostra(saida);
 }
 
@@ -44,22 +52,26 @@ void Interface::listarTerreno(const Fabrica& fabrica, const Posicao& centro,
         saida << "Erro: posicao ou raio invalido.\n";
         return;
     }
-    for (const Posicao& posicao : fabrica.posicoesNaArea(centro, raio)) {
+    int total = 0;
+    Posicao* posicoes = fabrica.posicoesNaArea(centro, raio, total);
+    if (posicoes == nullptr)
+        return;
+
+    for (int i = 0; i < total; ++i) {
         Terreno terreno;
-        if (!fabrica.terreno(posicao, terreno))
-            return;
-        saida << posicao.texto() << ": " << terreno.descricao();
+        if (!fabrica.terreno(posicoes[i], terreno))
+            break;
+        saida << posicoes[i].texto() << ": " << terreno.descricao();
         if (terreno.deposito())
             saida << " (" << terreno.quantidade() << " unidades)";
         saida << '\n';
+        const Maquina* maquina=fabrica.maquina(posicoes[i]);
+        if (maquina) saida << "  " << maquina->descricao() << '\n';
     }
+    delete[] posicoes;
 }
 
 void Interface::mostrarMenu(std::ostream& saida) const {
-    saida << "Fabrica em Marte - POO 2026/2027 - Meta 1\n"
-          << "Escreve a operacao e os parametros na mesma linha:\n"
-          << "fabrica <linhas> <colunas> - criar terreno aleatorio\n"
-          << "carrega <ficheiro>        - criar terreno a partir de mapa\n"
-          << "lposicao <lc> [raio]      - consultar terreno (ex.: lposicao aa 1)\n"
-          << "fim                       - terminar\n";
+    saida << "Fabrica em Marte - POO 2026/2027 - Meta 2\n"
+          << "Escreve 'ajuda' para ver os comandos disponiveis ou 'fim' para sair.\n";
 }

@@ -4,6 +4,12 @@ project(poo_2627)
 set(CMAKE_CXX_STANDARD 17)
 
 add_executable(poo_2627
+        Item.cpp
+        Item.h
+        Maquina.cpp
+        Maquina.h
+        Silo.cpp
+        Silo.h
         main.cpp
         Settings.h
         Ecra.cpp
@@ -15,4 +21,8 @@ add_executable(poo_2627
         Fabrica.cpp
         Fabrica.h
         Interface.cpp
-        Interface.h)
+        Interface.h
+        Comando.cpp
+        Comando.h)
+
+configure_file(mapa.txt mapa.txt COPYONLY)

@@ -1,66 +1,72 @@
-# Fábrica em Marte - POO 2026/2027
+# Fábrica em Marte - Checkpoint 2
 
 Ricardo Santos - 2024117073
-
 Yasmine Pina - 2024153072
 
-Projeto em C++17 para a Meta 1: ecrã virtual, criação e apresentação da fábrica,
-carregamento de mapas, consulta do terreno e saída do programa.
+Projeto em C++17, sem vetores ou outras coleções standard. Os valores de
+Settings.h foram preservados.
 
-## Compilar
+## Compilação no CLion
 
-No CLion, abrir a pasta que contém CMakeLists.txt e executar o alvo
-`poo_2627` como CMake Application. Não executar main.cpp isoladamente.
-
-Com CMake e um compilador C++17 configurados:
+Abrir a pasta que contém CMakeLists.txt, recarregar o projeto CMake e executar
+o alvo poo_2627 como CMake Application. Em alternativa:
 
 ```text
 cmake -S . -B build
 cmake --build build
 ```
 
-## Utilização
+## Mapa e utilização
 
-Escrever a operação e os parâmetros na mesma linha:
+mapa.txt acompanha o projeto e é copiado pelo CMake para a pasta de compilação.
+Usar a pasta do projeto ou a de compilação como diretório de trabalho.
+Numa nova execução:
 
-| Operação | Resultado |
-| --- | --- |
-| `fabrica 10 10` | Cria terreno aleatório com 10 linhas e 10 colunas. |
-| `carrega "caminho/mapa.txt"` | Cria terreno a partir de um ficheiro fornecido pelo utilizador. |
-| `lposicao ac` | Consulta o terreno de ac. |
-| `lposicao aa 1` | Consulta a área de raio 1 em redor de aa. |
-| `fim` | Termina o programa. |
+```text
+carrega mapa.txt
+compra p ac d
+compra t ad d
+compra s ae b
+avanca 10
+lposicao ae
+estado
+ajuda compra
+fim
+```
 
-Escolher uma das formas de criação por execução. A fábrica não pode ser
-substituída nem redimensionada. Entradas inválidas permitem tentar novamente.
+A extração e a perda de itens são aleatórias, de acordo com Settings.
+Não executar fabrica antes de carrega: só se pode criar a fábrica uma vez.
+O mapa começa com linhas e colunas e contém exatamente essa quantidade de
+linhas e caracteres. Símbolos: . solo, # cratera, % ferro, $ silício, ~ gelo.
+Aceita UTF-8 com ou sem BOM e finais de linha Windows/Linux. Guardar mapas
+UTF-16 como UTF-8. Usar aspas nos caminhos com espaços. Os caminhos relativos,
+incluindo os de scripts, partem do diretório de trabalho do programa.
 
-## Mapas e Settings
+## Funcionalidade do checkpoint
 
-A primeira linha do mapa contém linhas e colunas. Seguem-se as linhas do terreno,
-com o número exato de caracteres indicado: `.` solo, `#` cratera, `%` ferro,
-`$` silício e `~` gelo. Usar aspas nos caminhos que contenham espaços.
+- Ecrã, criação aleatória, leitura do mapa e consulta do terreno.
+- Os 17 comandos têm classes próprias, validação e ajuda geral/detalhada.
+- compra, vende e roda gerem os seis tipos de máquina, com custos de Settings.
+- avanca chama as máquinas e apresenta o ecrã em cada instante.
+- Silo com fila FIFO dinâmica, sem capacidade fixa: recebe qualquer item,
+  perde probabilisticamente o mais antigo e tenta entregar o primeiro restante.
+- Início da atuação das máquinas através de perfuradoras e transportadores.
+  Itens recebidos ou extraídos num instante só avançam no seguinte.
+- estado e lposicao incluem máquinas, conteúdo e configuração.
+- executa usa o mesmo processamento do teclado. fim termina também os scripts
+  exteriores. A recursão fica limitada a 16 ficheiros encadeados.
 
-Dimensões máximas, contagens, créditos e quantidades vêm de Settings.h.
-Com os valores fornecidos, o terreno aleatório precisa de pelo menos 25 posições.
-O painel apresenta informação parcial; não existe avanço de tempo nesta meta.
+Os ciclos completos de refinaria, oficina e lançador ficam para a entrega
+final. Estas máquinas já podem ser compradas, vendidas, orientadas e consultadas,
+mas ainda não recebem nem processam itens. Por isso, os totais de envios e o
+número de engenheiros permanecem em zero neste checkpoint.
 
-## Organização
+melhora, contrata, atribui, despede, grava e recupera validam os parâmetros e
+apresentam ajuda, mas informam que a ação fica para a entrega final.
+Fabrica, Maquina e Silo fazem cópias profundas dos recursos que possuem.
+Cada máquina é duplicada pelo seu método virtual clone, preservando o tipo.
+Os comandos grava e recupera continuam reservados à entrega final.
 
-- main.cpp: leitura, validação e execução das operações.
-- Ecra: buffer de caracteres, cursor, escrita e molduras.
-- Posicao: coordenadas e conversão de letras.
-- Terreno: tipo e quantidade de recurso.
-- Fabrica: criação, mapas e consultas.
-- Interface: apresentação da fábrica e das consultas.
-- Relatorio_Meta1.pdf: decisões e planeamento das classes futuras.
-
-O código utiliza a biblioteca standard. As validações usam condições e resultados
-de sucesso/erro, sem exception ou stdexcept. Os limites e o baralhamento usam
-comparações e ciclos, sem algorithm. Mantém-se limits. A geração usa rand e srand de cstdlib, com time de ctime.
-A semente é inicializada uma vez no main. O baralhamento mantém posições únicas;
-as quantidades respeitam o intervalo de Settings. O operador % pode favorecer
-ligeiramente certos resultados; execuções iniciadas no mesmo segundo podem
-produzir o mesmo terreno.
-
-Os testes, materiais das aulas, ficheiros temporários e produtos de compilação
-não fazem parte desta versão do repositório. O ZIP da entrega é mantido localmente.
+Relatorio_Meta2.pdf descreve as classes, as decisões e a participação individual.
+O ZIP inclui o projeto, o mapa e o relatório, sem executáveis, testes ou ficheiros
+do ambiente local.

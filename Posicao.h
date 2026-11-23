@@ -5,7 +5,7 @@
 
 class Posicao {
 public:
-    Posicao(int linha, int coluna);
+    Posicao(int linha = 0, int coluna = 0);
     bool valida() const;
     int linha() const;
     int coluna() const;
