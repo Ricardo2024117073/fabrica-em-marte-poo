@@ -26,10 +26,10 @@ void Interface::mostrarFabrica(const Fabrica& fabrica, std::ostream& saida) cons
     for (int l = 0; l < fabrica.linhas(); ++l) {
         ecra.escrever(l + 2, 1, static_cast<char>('A' + l));
         for (int c = 0; c < fabrica.colunas(); ++c) {
-            Terreno terreno;
-            if (fabrica.terreno(Posicao(l, c), terreno))
+            const Terreno* terreno = fabrica.terreno(Posicao(l,c));
+            if (terreno)
                 ecra.escrever(l + 2, c + 2, fabrica.maquina(Posicao(l,c)) ?
-                    fabrica.maquina(Posicao(l,c))->simbolo() : terreno.simbolo());
+                    fabrica.maquina(Posicao(l,c))->simbolo() : terreno->simbolo());
         }
     }
     ecra.moldura(0, colunaPainel, alturaPainel, larguraPainel);
@@ -58,12 +58,12 @@ void Interface::listarTerreno(const Fabrica& fabrica, const Posicao& centro,
         return;
 
     for (int i = 0; i < total; ++i) {
-        Terreno terreno;
-        if (!fabrica.terreno(posicoes[i], terreno))
+        const Terreno* terreno = fabrica.terreno(posicoes[i]);
+        if (!terreno)
             break;
-        saida << posicoes[i].texto() << ": " << terreno.descricao();
-        if (terreno.deposito())
-            saida << " (" << terreno.quantidade() << " unidades)";
+        saida << posicoes[i].texto() << ": " << terreno->descricao();
+        if (terreno->deposito())
+            saida << " (" << terreno->quantidade() << " unidades)";
         saida << '\n';
         const Maquina* maquina=fabrica.maquina(posicoes[i]);
         if (maquina) saida << "  " << maquina->descricao() << '\n';

@@ -2,14 +2,12 @@
 #define POO_SILO_H
 #include "Maquina.h"
 class Silo : public Maquina {
-    struct No {
-        Item* item;
-        long long entrada;
-        No* seguinte;
-    };
-    No* primeiro_ = nullptr;
-    No* ultimo_ = nullptr;
-    void retirarPrimeiro(bool destruirItem);
+    Item** itens_ = nullptr;
+    long long* entradas_ = nullptr;
+    int total_ = 0;
+    void limpar();
+    void prepararRetirada(Item**& itens, long long*& entradas) const;
+    void concluirRetirada(Item** itens, long long* entradas, bool destruirItem);
 public:
     Silo(const Posicao& posicao, char direcao);
     Silo(const Silo& outro);

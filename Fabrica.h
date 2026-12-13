@@ -22,7 +22,7 @@ public:
     int colunas() const;
     int creditos() const;
     bool contem(const Posicao& posicao) const;
-    bool terreno(const Posicao& posicao, Terreno& resultado) const;
+    const Terreno* terreno(const Posicao& posicao) const;
 
     long long instante() const;
     int numeroMaquinas() const;
@@ -46,7 +46,7 @@ private:
     int linhas_ = 0;
     int colunas_ = 0;
     int creditos_;
-    Terreno* terrenos_ = nullptr;
+    Terreno** terrenos_ = nullptr;
     Maquina** maquinas_ = nullptr;
     long long instante_ = 0;
     int numeroMaquinas_ = 0;
@@ -56,8 +56,9 @@ private:
 
     static bool dimensoesValidas(int linhas, int colunas, std::string& erro);
     static bool quantidadesValidas(std::string& erro);
-    Terreno criarTerreno(TipoTerreno tipo);
-    void assumirTerrenos(int linhas, int colunas, Terreno* novosTerrenos);
+    Terreno* criarTerreno(char simbolo);
+    static void libertarTerrenos(Terreno** terrenos, int total);
+    void assumirTerrenos(int linhas, int colunas, Terreno** novosTerrenos);
 };
 
 #endif
