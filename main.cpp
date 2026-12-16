@@ -1,5 +1,5 @@
+#include "Analisador.h"
 #include "Fabrica.h"
-#include "Comando.h"
 #include "Interface.h"
 #include <cstdlib>
 #include <ctime>

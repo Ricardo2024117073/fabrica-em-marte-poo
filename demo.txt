@@ -1,0 +1,44 @@
+carrega linha.txt
+compra o cc d
+compra p ca d
+compra r cb d
+melhora ca
+melhora ca
+melhora ca
+melhora ca
+avanca 16
+vende ca
+vende cb
+lposicao cc
+compra p ac b
+compra r bc b
+melhora ac
+melhora ac
+melhora ac
+melhora ac
+avanca 10
+vende ac
+vende bc
+lposicao cc
+compra p ec c
+compra r dc c
+melhora ec
+melhora ec
+melhora ec
+melhora ec
+avanca 11
+vende ec
+vende dc
+lposicao cc
+compra l cd d
+melhora cd
+melhora cd
+melhora cd
+melhora cc
+contrata ana
+atribui 1 cc
+grava teste
+avanca 6
+estado
+recupera teste
+estado

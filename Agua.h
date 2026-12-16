@@ -2,8 +2,8 @@
 #define POO_AGUA_H
 #include "Item.h"
 class Agua : public Item {
-public:
-    Agua* clone() const override;
+  public:
+    Agua *clone() const override;
     char simbolo() const override;
     std::string nome() const override;
     int valor() const override;

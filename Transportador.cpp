@@ -8,17 +8,29 @@ char Transportador::tipo() const { return 't'; }
 std::string Transportador::nome() const { return "transportador"; }
 
 char Transportador::simbolo() const {
-    if (item_) return item_->simbolo();
-    switch(direcao()) { case 'c': return '^'; case 'b': return 'v'; case 'e': return '<'; default: return '>'; }
+    if (getItem())
+        return getItem()->simbolo();
+    switch (direcao()) {
+    case 'c':
+        return '^';
+    case 'b':
+        return 'v';
+    case 'e':
+        return '<';
+    default:
+        return '>';
+    }
 }
 
-bool Transportador::receber(Item* item, long long instante) {
-    if (!item || item_ || Settings::transportador_capacidade < 1) return false;
-    item_=item; entrada_=instante; return true;
+bool Transportador::receber(Item *item, long long instante) {
+    if (!item || cheia(Settings::transportador_capacidade))
+        return false;
+    guardar(item, instante);
+    return true;
 }
 
-void Transportador::atuar(Fabrica& f, long long instante) { entregar(f, instante); }
+void Transportador::atuar(Fabrica &f, long long instante) { despachar(f, instante); }
 
-Transportador::Transportador(const Posicao& posicao, char direcao) : Maquina(posicao, direcao) {}
+Transportador::Transportador(const Posicao &posicao, char direcao) : MaquinaComFila(posicao, direcao) {}
 
-Maquina* Transportador::clone() const { return new Transportador(*this); }
+Maquina *Transportador::clone() const { return new Transportador(*this); }
